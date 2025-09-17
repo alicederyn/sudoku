@@ -46,7 +46,7 @@ class Sudoku:
   def __str__(self) -> str:
     def cell(i: int, j: int) -> str:
       value = self.grid[i*9+j]
-      return str(value) if value else ' '
+      return str(value) if value else '·'
     chars = ['┏━━━━━┯━━━━━┯━━━━━┓\n']
     for i in range(9):
       if i in {3, 6}:
