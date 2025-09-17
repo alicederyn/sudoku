@@ -35,7 +35,7 @@ COLS = tuple(tuple(col_of(1, j)) for j in range(9))
 
 
 class Sudoku:
-  def __init__(self, grid: str) -> None:
+  def __init__(self, grid: str = "") -> None:
     self.grid = [None]*81
     grid = dedent(grid.strip('\n'))
     for i, line in enumerate(grid.splitlines()):
@@ -47,7 +47,7 @@ class Sudoku:
             e.add_note(f'on cell {i+1}x{j+1}')
 
   def copy(self) -> "Sudoku":
-    result = Sudoku("")
+    result = Sudoku()
     result.grid = self.grid.copy()
     return result
 
@@ -103,7 +103,8 @@ class Mask:
       idxs = self.nonempty(group)
       if len(idxs) == 1:
         i, j = idxs[0]
-        modified = self._clear_around(i, j)
+        if self._clear_around(i, j):
+          modified = True
     return modified
 
   def clean(self) -> bool:
@@ -128,29 +129,49 @@ class Mask:
     return ''.join(chars)
 
 
+def mask_from_sudoku(sudoku: Sudoku, digit: int) -> Mask:
+  mask = Mask()
+  for i in range(81):
+    if sudoku.grid[i] == digit:
+      for j in range((i // 9) * 9, (i // 9) * 9 + 9):
+        if mask.grid[j]:
+          mask.grid[j] = 0
+      mask.grid[i] = 1
+    elif sudoku.grid[i] is not None:
+      if mask.grid[i]:
+        mask.grid[i] = 0
+  return mask
+
+
 class Penciled:
-  def __init__(self, sudoku: Sudoku) -> None:
-    self.digits = sudoku
-    self.pencil = {
-      digit: Mask() for digit in range(1,10)
-    }
+  def __init__(self, sudoku: Sudoku | None = None) -> None:
+    if sudoku is None:
+      self.pencil = {digit: Mask() for digit in range(1, 10)}
+    else:
+      self.pencil = {
+        digit: mask_from_sudoku(sudoku, digit) for digit in range(1,10)
+      }
 
   def copy(self) -> "Penciled":
-    result = Penciled(self.digits.copy())
+    result = Penciled()
     for digit in range(1, 10):
       result.pencil[digit] = self.pencil[digit].copy()
     return result
 
   def __str__(self):
     def cell(i: int, j: int) -> str:
-      value = self.digits.grid[i*9+j]
-      if value:
+      possibilities = {
+        digit for digit in range(1,10)
+        if self.pencil[digit].grid[i*9+j]
+      }
+      if len(possibilities) == 1:
+        (value,) = possibilities
         return str(value) + ' '
       b1 = ord('⠀')
       b2 = ord('⠀')
       for x in range(3):
         for y in range(3):
-          if self.pencil[x*3+y+1].grid[i*9+j]:
+          if x*3+y+1 in possibilities:
             if y == 2:
               b2 += 2**x
             else:
@@ -168,6 +189,19 @@ class Penciled:
     return ''.join(chars)
 
 
+def digits_from_pencils(sudoku: Penciled) -> Sudoku:
+  digits = Sudoku()
+  for idx in range(81):
+    possibilities = {
+      digit for digit in range(1,10)
+      if sudoku.pencil[digit].grid[idx]
+    }
+    if len(possibilities) == 1:
+      (value,) = possibilities
+      digits.grid[idx] = value
+  return digits
+
+
 class Solver(Protocol):
   def solve(self, sudoku: Penciled) -> bool: ...
 
@@ -176,51 +210,48 @@ class SingleDigitSimpleVisual:
   def __init__(self, digit: int) -> None:
     self.digit = digit
 
-  def update_mask(self, sudoku: Penciled) -> Mask:
-    mask = sudoku.pencil[self.digit]
-    for i in range(81):
-      if sudoku.digits.grid[i] == self.digit:
-        for j in range((i // 9) * 9, (i // 9) * 9 + 9):
-          mask.grid[j] = 0
-        mask.grid[i] = 1
-      elif sudoku.digits.grid[i] is not None:
-        mask.grid[i] = 0
-    return mask
-
   def solve(self, sudoku: Penciled) -> bool:
-    mask = self.update_mask(sudoku)
+    updated = False
+    mask = sudoku.pencil[self.digit]
     while mask.clean():
+      updated = True
       pass
-    modified = False
-    for row in ROWS:
-      idxs = mask.nonempty(row)
+
+    for i in range(9):
+      idxs = [
+        idx
+        for idx in range(i*9,i*9+9)
+        if sudoku.pencil[self.digit].grid[idx]
+      ]
       if len(idxs) == 1:
-        i, j = idxs[0]
-        old_value = sudoku.digits.grid[i*9+j]
-        if old_value is None:
-          modified = True
-          sudoku.digits.grid[i*9+j] = self.digit
-        elif old_value != self.digit:
-          raise AssertionError('contradiction')
-    return modified
+        (idx,) = idxs
+        for v in range(1, 10):
+          if v != self.digit and sudoku.pencil[v].grid[idx]:
+            updated = True
+            sudoku.pencil[v].grid[idx] = 0
+
+    return updated
 
 
 class PencilFreeSingleCellExclusion:
   def solve(self, sudoku: Penciled) -> bool:
     modified = False
+    digits = digits_from_pencils(sudoku)
     for row in range(9):
       for col in range(9):
-        if sudoku.digits.grid[row*9+col] is None:
+        if digits.grid[row*9+col] is None:
           possible: set[int] = set(range(1,10))
           for group in [*ROWS, *BOXES, *COLS]:
             if (row, col) in group:
               for i, j in group:
-                possible.discard(sudoku.digits.grid[i*9+j])
+                possible.discard(digits.grid[i*9+j])
           if not possible:
             raise AssertionError('contradiction')
           if len(possible) == 1:
             modified = True
-            (sudoku.digits.grid[row*9+col],) = possible
+            for digit in range(1, 10):
+              if digit not in possible:
+                sudoku.pencil[digit].grid[row*9+col] = 0
     return modified
 
 
@@ -228,8 +259,12 @@ class PencilComboExclusion:
   def solve(self, sudoku: Penciled) -> bool:
     modified = False
     for group in [*ROWS, *BOXES, *COLS]:
-      pencil_cells = [(i,j) for (i,j) in group if sudoku.digits.grid[i*9+j] is None]
-      for length in range(2, len(pencil_cells) - 2):
+      pencil_cells = [
+        (i,j)
+        for (i,j) in group
+        if sum(sudoku.pencil[digit].grid[i*9+j] for digit in range(1, 10)) != 1
+      ]
+      for length in range(2, len(pencil_cells) - 1):
         for cells in combinations(pencil_cells, length):
           marks = set(
             digit
@@ -286,6 +321,8 @@ def display(sudoku: Penciled, solver: Solver) -> None:
   last_displayed = sudoku.copy()
   if isinstance(solver, PencilComboExclusion):
     awaiting_input = True
+  if awaiting_input:
+    print(type(solver).__name__)
 
 
 def solve_with(sudoku: Penciled, solvers: list[Solver]) -> None:
@@ -309,11 +346,12 @@ def try_more_solvers(sudoku: Penciled, solvers: list[list[Solver]]) -> list[Solv
 
 
 def solve(original_sudoku: Sudoku) -> None:
+  sudoku = Penciled(original_sudoku)
+
   clear_screen()
-  print(original_sudoku)
+  print(sudoku)
   sys.stdout.flush()
 
-  sudoku = Penciled(original_sudoku)
   active_solvers = [SingleDigitSimpleVisual(i) for i in range(1, 10)]
   solvers = [
     [PencilFreeSingleCellExclusion()],
@@ -323,7 +361,7 @@ def solve(original_sudoku: Sudoku) -> None:
   while True:
     solve_with(sudoku, active_solvers)
 
-    if not any(v is None for v in sudoku.digits.grid):
+    if sum(sum(mask.grid) for mask in sudoku.pencil.values()) == 81:
       break
 
     next_active_solvers = try_more_solvers(sudoku, solvers)
@@ -345,14 +383,15 @@ def solve(original_sudoku: Sudoku) -> None:
 if __name__ == '__main__':
   sudoku = Sudoku(
     """
-      4 3  57
-         3    6
-       8  74 9
-      6     2 1
-
-      1 8     3
-       5   7 2
-         6 2 74
+      6
+       89     3
+       34 67 5
+        6 435
+          7 8
+          1 4
+       9
+         8  2
+      3 71
     """
   )
   try:
