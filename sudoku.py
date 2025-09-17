@@ -131,11 +131,7 @@ class SingleDigitSimpleVisual:
 
   def solve(self, sudoku: Sudoku) -> bool:
     mask = self.to_mask(sudoku)
-    #print()
-    #print(mask)
     while mask.clean():
-      #print()
-      #print(mask)
       pass
     modified = False
     for row in ROWS:
