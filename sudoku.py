@@ -1,7 +1,7 @@
 import sys
 from textwrap import dedent
 from time import sleep
-from typing import Protocol, Iterator
+from typing import Literal, Protocol, Iterator
 from itertools import combinations
 
 import ansi
@@ -317,6 +317,85 @@ class PencilComboExclusion:
     return modified
 
 
+class XYWing:
+  # Can remove c from all the dotted cells
+  #    [ca]      .  [ab]  .
+  #  .  .   .       [bc]
+  #
+  def xy_wings(
+    self,
+    marks: list[set[int]],
+  ) -> Iterator[
+    tuple[
+      Literal['row', 'col'],
+      tuple[int, int],
+      tuple[int, int],
+      tuple[int, int],
+    ]
+  ]:
+    for i1 in range(9):
+      for j1 in range(9):
+        v1 = marks[i1*9+j1]
+        if len(v1) == 2:
+          box = set(box_of(i1, j1, False))
+          for i2, j2 in box:
+            v2 = marks[i2*9+j2]
+            v3 = v1.symmetric_difference(v2)
+            if len(v2) == 2 and len(v3) == 2:
+              if i1 != i2:  # Different row
+                for i3, j3 in row_of(i1, j1, False):
+                  if (i3, j3) not in box and marks[i3*9 + j3] == v3:
+                    yield 'row', (i1,j1), (i2,j2), (i3,j3)
+              if j1 != j2:  # Different column
+                for i3, j3 in col_of(i1, j1, False):
+                  if (i3, j3) not in box and marks[i3*9 + j3] == v3:
+                    yield 'col', (i1,j1), (i2,j2), (i3,j3)
+
+  def overlap_row(self, i1: int, j1: int, i2: int, j2: int, i3: int, j3: int) -> Iterator[tuple[int, int]]:
+    assert i1 == i3
+    assert i2 != i3
+
+    idx2_box_col = (j2 // 3) * 3
+    idx3_box_col = (j3 // 3) * 3
+    assert idx2_box_col != idx3_box_col
+    assert idx2_box_col == (j2 // 3) * 3
+
+    for j in range(idx2_box_col, idx2_box_col + 3):
+      if j != j1:
+        yield i1, j
+    for j in range(idx3_box_col, idx3_box_col + 3):
+      yield i2, j
+
+  def overlap(
+    self,
+    type_: Literal['row', 'col'],
+    i1: int,
+    j1: int,
+    i2: int,
+    j2: int,
+    i3: int,
+    j3: int,
+  ) -> Iterator[tuple[int, int]]:
+    if type_ == 'row':
+      return self.overlap_row(i1,j1,i2,j2,i3,j3)
+    else:
+      return self.overlap_row(j1,i1,j2,i2,j3,i3)
+
+  def solve(self, sudoku: Penciled) -> bool:
+    marks = [
+      {d for d in range(1, 10) if sudoku.pencil[d].grid[idx]}
+      for idx in range(81)
+    ]
+
+    modified = False
+    for type_, (i1,j1), (i2,j2), (i3,j3) in self.xy_wings(marks):
+      (c_digit,) = marks[i2*9+j2] & marks[i3*9+j3]
+      for i,j in self.overlap(type_,i1,j1,i2,j2,i3,j3):
+        if c_digit in marks[i*9+j]:
+          modified = True
+          sudoku.pencil[c_digit].grid[i*9+j] = 0
+    return modified
+
 def clear_screen() -> None:
     # Clear the screen and move cursor to top-left corner
     sys.stdout.write("\x1b[2J\x1b[0;0H")
@@ -352,7 +431,7 @@ def display(sudoku: Penciled, solver: Solver) -> None:
     print(sudoku)
   sys.stdout.flush()
   last_displayed = sudoku.copy()
-  if isinstance(solver, PencilComboExclusion):
+  if isinstance(solver, XYWing):
     awaiting_input = True
   if awaiting_input:
     print(type(solver).__name__)
@@ -390,6 +469,7 @@ def solve(original_sudoku: Sudoku) -> None:
     [IntersectionRemoval(i) for i in range(1, 10)],
     [NakedSingle()],
     [PencilComboExclusion()],
+    [XYWing()],
   ]
 
   while True:
