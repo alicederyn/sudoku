@@ -9,13 +9,16 @@ dependencies = ["ansi >= 0.3.7"]
 sudoku = "sudoku.cli:main"
 
 [dependency-groups]
+dev = [
+  "pytest >= 8.4.2",
+]
 lint = [
   "ruff >= 0.13.1",
   "mypy >= 1.18.1",
 ]
 
 [tool.mypy]
-files = ["sudoku"]
+files = ["sudoku", "tests"]
 strict = true
 
 [tool.ruff.lint]
