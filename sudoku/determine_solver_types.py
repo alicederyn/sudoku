@@ -14,7 +14,7 @@ def determine_solver_types(sudoku: Digits) -> set[type[Solver]]:
         except Exception as e:
             solver_names = [s.__name__ for s in solvers]
             e.add_note(f"with initial solvers: {solver_names}")
-            raise e
+            raise
         if capture.unsolvable or capture.solvers == solvers:
             return capture.solvers
         hardest_solver = next(
