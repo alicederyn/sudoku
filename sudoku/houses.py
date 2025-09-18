@@ -1,4 +1,4 @@
-from typing import Iterator
+from collections.abc import Iterator
 
 
 def row_of(row: int, col: int, inclusive: bool = True) -> Iterator[tuple[int, int]]:

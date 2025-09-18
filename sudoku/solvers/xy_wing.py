@@ -1,4 +1,5 @@
-from typing import Final, Iterator, Literal
+from collections.abc import Iterator
+from typing import Final, Literal
 
 from sudoku.houses import box_of, col_of, row_of
 from sudoku.penciled import Penciled

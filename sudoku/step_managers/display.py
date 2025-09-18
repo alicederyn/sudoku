@@ -1,6 +1,6 @@
 import sys
+from collections.abc import Iterable
 from time import sleep
-from typing import Iterable
 
 import ansi.color
 

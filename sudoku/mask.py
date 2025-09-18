@@ -1,4 +1,4 @@
-from typing import Iterable
+from collections.abc import Iterable
 
 from .digits import Digits
 from .houses import BOXES, COLS, ROWS, box_of, col_of, row_of
