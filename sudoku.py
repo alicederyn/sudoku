@@ -80,7 +80,7 @@ class Mask:
   def nonempty(self, idxs: Iterator[tuple[int, int]]) -> list[tuple[int, int]]:
     return [(i,j) for (i,j) in idxs if self.grid[i*9+j]]
 
-  def _clear_around(self, row: int, col: int) -> bool:
+  def clear_around(self, row: int, col: int) -> bool:
     modified = False
     assert self.grid[row*9+col]
     for i, j in row_of(row, col, False):
@@ -103,7 +103,7 @@ class Mask:
       idxs = self.nonempty(group)
       if len(idxs) == 1:
         i, j = idxs[0]
-        if self._clear_around(i, j):
+        if self.clear_around(i, j):
           modified = True
     return modified
 
@@ -282,9 +282,11 @@ class NakedSingle:
             raise AssertionError('contradiction')
           if len(possible) == 1:
             modified = True
+            (only_candidate,) = possible
             for digit in range(1, 10):
-              if digit not in possible:
+              if digit != only_candidate:
                 sudoku.pencil[digit].grid[row*9+col] = 0
+            sudoku.pencil[only_candidate].clear_around(row, col)
     return modified
 
 
@@ -533,15 +535,15 @@ def determine_solver_types(sudoku: Sudoku) -> set[Solver]:
 if __name__ == '__main__':
   sudoku = Sudoku(
     """
-      ····3·6·7
-      ·2··4····
-      ··7····32
-      ··6··5···
-      ·5····19·
-      ··291····
-      ·····482·
-      ····8·9··
-      ····5···3
+      ··3····5·
+      ··74····9
+      ·5···3···
+      ·····6···
+      97·····21
+      ····8·37·
+      6·9··4···
+      2···7·1··
+      ·1·····9·
     """
   )
   solvers = determine_solver_types(sudoku)
