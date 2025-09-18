@@ -214,6 +214,9 @@ class SimpleVisual:
   def __init__(self, digit: int) -> None:
     self.digit = digit
 
+  def __str__(self) -> None:
+    return f"SimpleVisual({self.digit})"
+
   def solve(self, sudoku: Penciled) -> bool:
     updated = False
     mask = sudoku.pencil[self.digit]
@@ -260,6 +263,9 @@ class IntersectionRemoval:
         self.differences.append((box_only, line_only))
         self.differences.append((line_only, box_only))
 
+  def __str__(self) -> None:
+    return f"IntersectionRemoval({self.digit})"
+
   def solve(self, sudoku: Penciled) -> bool:
     mask = sudoku.pencil[self.digit]
     updated = False
@@ -274,6 +280,9 @@ class IntersectionRemoval:
 
 class NakedSingle:
   needs_pencil: Final[bool] = False
+
+  def __str__(self) -> None:
+    return "NakedSingle"
 
   def solve(self, sudoku: Penciled) -> bool:
     modified = False
@@ -316,6 +325,9 @@ def erase_conflicting_marks(sudoku: Penciled) -> None:
 class PencilComboExclusion:
   needs_pencil: Final[bool] = True
 
+  def __str__(self) -> None:
+    return "PencilComboExclusion"
+
   def solve(self, sudoku: Penciled) -> bool:
     modified = False
     for group in [*ROWS, *BOXES, *COLS]:
@@ -351,6 +363,10 @@ class XYWing:
   #    [ca]      .  [ab]  .
   #  .  .   .       [bc]
   #
+
+  def __str__(self) -> None:
+    return "XYWing"
+
   def xy_wings(
     self,
     marks: list[set[int]],
@@ -487,7 +503,7 @@ class Display:
     if isinstance(solver, self.stop_on):
       self.awaiting_input = True
     if solver and (self.awaiting_input or not self.clear):
-      print(type(solver).__name__)
+      print(solver)
 
   def on_unsolvable(self, sudoku: Penciled) -> None:
       print('Could not solve sudoku')
