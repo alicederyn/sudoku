@@ -430,15 +430,25 @@ def clear_screen() -> None:
     sys.stdout.write("\x1b[2J\x1b[0;0H")
     sys.stdout.flush()
 
-Visualizer = Callable[[Penciled, Solver | None], None]
+class Visualizer(Protocol):
+  def draw(self, sudoku: Penciled, solver: Solver | None) -> None: ...
+  def on_unsolvable(self, sudoku: Penciled) -> None: ...
+  def on_solved(self, sudoku: Penciled) -> None: ...
 
 class CaptureSolvers:
   def __init__(self) -> None:
     self.solvers: set[type[Solver]] = set()
+    self.unsolvable: bool = False
 
-  def __call__(self, sudoku: Penciled, solver: Solver | None) -> None:
+  def draw(self, sudoku: Penciled, solver: Solver | None) -> None:
     if solver:
       self.solvers.add(type(solver))
+
+  def on_unsolvable(self, sudoku: Penciled) -> None:
+    self.unsolvable = True
+
+  def on_solved(self, sudoku: Penciled) -> None:
+    self.unsolvable = False
 
 class Display:
   def __init__(self, *, clear: bool = True, stop_on: Iterable[type[Solver]] = []) -> None:
@@ -448,7 +458,7 @@ class Display:
     self.last_displayed: Penciled | None = None
     self.awaiting_input: bool = False
 
-  def __call__(self, sudoku: Penciled, solver: Solver | None) -> None:
+  def draw(self, sudoku: Penciled, solver: Solver | None) -> None:
     if solver:
       self.solvers.add(type(solver))
     if self.awaiting_input:
@@ -479,6 +489,16 @@ class Display:
     if solver and (self.awaiting_input or not self.clear):
       print(type(solver).__name__)
 
+  def on_unsolvable(self, sudoku: Penciled) -> None:
+      print('Could not solve sudoku')
+      sys.exit(1)
+
+  def on_solved(self, sudoku: Penciled) -> None:
+    print('Activated solvers:')
+    for type_ in SOLVERS:  # Print in order of difficulty
+      if type_ in self.solvers:
+        print(f" - {type_.__name__}")
+
 
 def solve_with(sudoku: Penciled, solvers: list[Solver], visualizer: Visualizer) -> None:
   using_pencil = any(solver.needs_pencil for solver in solvers)
@@ -491,7 +511,7 @@ def solve_with(sudoku: Penciled, solvers: list[Solver], visualizer: Visualizer) 
       if solver.solve(sudoku):
         if using_pencil:
           erase_conflicting_marks(sudoku)
-        visualizer(sudoku, solver)
+        visualizer.draw(sudoku, solver)
         modified = True
 
 
@@ -503,7 +523,7 @@ def try_more_solvers(sudoku: Penciled, solvers: list[list[Solver]], visualizer: 
       if solver.solve(sudoku):
         if solver.needs_pencil:
           erase_conflicting_marks(sudoku)
-        visualizer(sudoku, solver)
+        visualizer.draw(sudoku, solver)
         solvers.pop(idx)
         return more_solvers
   return []
@@ -527,7 +547,7 @@ def solve(
 ) -> None:
   sudoku = Penciled(original_sudoku)
 
-  visualizer(sudoku, None)
+  visualizer.draw(sudoku, None)
 
   active_solvers = [
     solver for type_ in initially_active for solver in SOLVERS[type_]
@@ -540,12 +560,13 @@ def solve(
     solve_with(sudoku, active_solvers, visualizer)
 
     if sum(sum(mask.grid) for mask in sudoku.pencil.values()) == 81:
+      visualizer.on_solved(sudoku)
       break
 
     if allow_extras and (next_active_solvers := try_more_solvers(sudoku, solvers, visualizer)):
       active_solvers.extend(next_active_solvers)
     else:
-      print('Could not solve sudoku')
+      visualizer.on_unsolvable(sudoku)
       break
 
 
@@ -559,8 +580,8 @@ def determine_solver_types(sudoku: Sudoku) -> set[Solver]:
       solver_names = [s.__name__ for s in solvers]
       e.add_note(f"with initial solvers: {solver_names}")
       raise e
-    if capture.solvers <= solvers:
-      return solvers
+    if capture.unsolvable or capture.solvers == solvers:
+      return capture.solvers
     hardest_solver = next(
       solver
       for solver in reversed(SOLVERS)
@@ -590,9 +611,5 @@ if __name__ == '__main__':
     display = Display()
     solve(sudoku, solvers, display, allow_extras=False)
     assert solvers == display.solvers
-    print('Activated solvers:')
-    for type_ in SOLVERS:  # Print in order of difficulty
-      if type_ in solvers:
-        print(f" - {type_.__name__}")
   except KeyboardInterrupt:
     pass
