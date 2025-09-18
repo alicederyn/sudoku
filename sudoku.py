@@ -441,8 +441,9 @@ class CaptureSolvers:
       self.solvers.add(type(solver))
 
 class Display:
-  def __init__(self, stop_on: Iterable[type[Solver]] = []) -> None:
+  def __init__(self, *, clear: bool = True, stop_on: Iterable[type[Solver]] = []) -> None:
     self.solvers: set[type[Solver]] = set()
+    self.clear = clear
     self.stop_on = tuple(stop_on)
     self.last_displayed: Penciled | None = None
     self.awaiting_input: bool = False
@@ -454,9 +455,10 @@ class Display:
       cmd = input().strip()
       if cmd == 'c':
         self.awaiting_input = False
-    else:
+    elif self.clear:
       sleep(0.1)
-    clear_screen()
+    if self.clear:
+      clear_screen()
     if self.last_displayed:
       old_grid = str(self.last_displayed)
       new_grid = str(sudoku)
@@ -474,7 +476,7 @@ class Display:
     self.last_displayed = sudoku.copy()
     if isinstance(solver, self.stop_on):
       self.awaiting_input = True
-    if solver and self.awaiting_input:
+    if solver and (self.awaiting_input or not self.clear):
       print(type(solver).__name__)
 
 
