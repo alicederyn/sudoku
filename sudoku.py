@@ -40,7 +40,7 @@ class Sudoku:
     grid = dedent(grid.strip('\n'))
     for i, line in enumerate(grid.splitlines()):
       for j, char in enumerate(line.strip('\n')):
-        if char != ' ':
+        if char not in {' ', '·'}:
           try:
             self.grid[i*9+j] = int(char)
           except Exception as e:
@@ -519,7 +519,7 @@ def determine_solver_types(sudoku: Sudoku) -> set[Solver]:
       solver_names = [s.__name__ for s in solvers]
       e.add_note(f"with initial solvers: {solver_names}")
       raise e
-    if capture.solvers == solvers:
+    if capture.solvers <= solvers:
       return solvers
     hardest_solver = next(
       solver
@@ -533,15 +533,15 @@ def determine_solver_types(sudoku: Sudoku) -> set[Solver]:
 if __name__ == '__main__':
   sudoku = Sudoku(
     """
-          5 3
-        1 29
-       6    8 5
-      6 7   2 1
-         2    7
-      1
-          1
-      4528
-        3   54
+      ····3·6·7
+      ·2··4····
+      ··7····32
+      ··6··5···
+      ·5····19·
+      ··291····
+      ·····482·
+      ····8·9··
+      ····5···3
     """
   )
   solvers = determine_solver_types(sudoku)
