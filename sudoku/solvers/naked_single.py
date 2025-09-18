@@ -7,7 +7,7 @@ from sudoku.penciled import Penciled, digits_from_pencils
 class NakedSingle:
     needs_pencil: Final[bool] = False
 
-    def __str__(self) -> None:
+    def __str__(self) -> str:
         return "NakedSingle"
 
     def solve(self, sudoku: Penciled) -> bool:
@@ -20,7 +20,9 @@ class NakedSingle:
                     for group in [*ROWS, *BOXES, *COLS]:
                         if (row, col) in group:
                             for i, j in group:
-                                possible.discard(digits.grid[i * 9 + j])
+                                digit = digits.grid[i * 9 + j]
+                                if digit:
+                                    possible.discard(digit)
                     if not possible:
                         raise AssertionError("contradiction")
                     if len(possible) == 1:

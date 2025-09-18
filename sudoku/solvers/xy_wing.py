@@ -12,7 +12,7 @@ class XYWing:
     #  .  .   .       [bc]
     #
 
-    def __str__(self) -> None:
+    def __str__(self) -> str:
         return "XYWing"
 
     def xy_wings(

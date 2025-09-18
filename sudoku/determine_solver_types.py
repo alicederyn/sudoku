@@ -4,7 +4,7 @@ from .solvers import SOLVERS, SimpleVisual, Solver
 from .step_managers import CaptureSolvers
 
 
-def determine_solver_types(sudoku: Digits) -> set[Solver]:
+def determine_solver_types(sudoku: Digits) -> set[type[Solver]]:
     """Determine a minimum complexity set of solver types for a sudoku."""
     solvers: set[type[Solver]] = {SimpleVisual}
     while True:

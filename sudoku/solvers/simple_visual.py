@@ -9,7 +9,7 @@ class SimpleVisual:
     def __init__(self, digit: int) -> None:
         self.digit = digit
 
-    def __str__(self) -> None:
+    def __str__(self) -> str:
         return f"SimpleVisual({self.digit})"
 
     def solve(self, sudoku: Penciled) -> bool:

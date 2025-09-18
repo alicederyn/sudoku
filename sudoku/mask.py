@@ -1,4 +1,4 @@
-from typing import Iterator
+from typing import Iterable
 
 from .digits import Digits
 from .houses import BOXES, COLS, ROWS, box_of, col_of, row_of
@@ -15,7 +15,7 @@ class Mask:
         result.grid = self.grid.copy()
         return result
 
-    def nonempty(self, idxs: Iterator[tuple[int, int]]) -> list[tuple[int, int]]:
+    def nonempty(self, idxs: Iterable[tuple[int, int]]) -> list[tuple[int, int]]:
         return [(i, j) for (i, j) in idxs if self.grid[i * 9 + j]]
 
     def clear_around(self, row: int, col: int) -> bool:
@@ -35,7 +35,7 @@ class Mask:
                 self.grid[i * 9 + j] = 0
         return modified
 
-    def clean_by(self, groups: Iterator[Iterator[tuple[int, int]]]) -> bool:
+    def clean_by(self, groups: Iterable[Iterable[tuple[int, int]]]) -> bool:
         modified = False
         for group in groups:
             idxs = self.nonempty(group)
@@ -50,7 +50,7 @@ class Mask:
         return any(modified)
 
     def __str__(self) -> str:
-        chars = []
+        chars: list[str] = []
         for i in range(9):
             if i > 0:
                 chars += "\n"

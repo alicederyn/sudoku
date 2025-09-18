@@ -12,7 +12,7 @@ class NakedCandidates:
         assert 2 <= count <= 4
         self.count = count
 
-    def __str__(self) -> None:
+    def __str__(self) -> str:
         if self.count == 2:
             return "NakedPair"
         elif self.count == 3:

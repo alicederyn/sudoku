@@ -19,7 +19,7 @@ class Penciled:
             result.pencil[digit] = self.pencil[digit].copy()
         return result
 
-    def __str__(self):
+    def __str__(self) -> str:
         def cell(i: int, j: int) -> str:
             possibilities = {
                 digit for digit in range(1, 10) if self.pencil[digit].grid[i * 9 + j]

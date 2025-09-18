@@ -1,4 +1,4 @@
-from typing import Final, Protocol
+from typing import Protocol
 
 from sudoku.penciled import Penciled
 
@@ -11,7 +11,8 @@ from .xy_wing import XYWing as XYWing
 
 
 class Solver(Protocol):
-    needs_pencil: Final[bool]
+    @property
+    def needs_pencil(self) -> bool: ...
 
     def solve(self, sudoku: Penciled) -> bool: ...
 

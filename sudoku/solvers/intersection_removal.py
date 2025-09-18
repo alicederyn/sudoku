@@ -27,7 +27,7 @@ class IntersectionRemoval:
                 self.differences.append((box_only, line_only))
                 self.differences.append((line_only, box_only))
 
-    def __str__(self) -> None:
+    def __str__(self) -> str:
         return f"IntersectionRemoval({self.digit})"
 
     def solve(self, sudoku: Penciled) -> bool:

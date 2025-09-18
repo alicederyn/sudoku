@@ -5,7 +5,7 @@ class Digits:
     """Stores a Sudoku grid of simple digits."""
 
     def __init__(self, grid: str = "") -> None:
-        self.grid = [None] * 81
+        self.grid: list[int | None] = [None] * 81
         grid = dedent(grid.strip("\n"))
         for i, line in enumerate(grid.splitlines()):
             for j, char in enumerate(line.strip("\n")):
