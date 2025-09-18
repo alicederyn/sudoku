@@ -1,0 +1,14 @@
+name: Python package
+
+on: 
+   workflow_dispatch: {}
+   push: {}
+   schedule:
+     - cron: "0 5 * * *"
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: ruff-action
+        uses: astral-sh/ruff-action@v3.5.1
