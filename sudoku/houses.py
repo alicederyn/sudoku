@@ -3,7 +3,7 @@ from typing import Iterator
 
 def row_of(row: int, col: int, inclusive: bool = True) -> Iterator[tuple[int, int]]:
     """Return the indices of the row containing (row, col)."""
-    for j in range(0, 9):
+    for j in range(9):
         if inclusive or j != col:
             yield (row, j)
 
@@ -18,7 +18,7 @@ def box_of(row: int, col: int, inclusive: bool = True) -> Iterator[tuple[int, in
 
 def col_of(row: int, col: int, inclusive: bool = True) -> Iterator[tuple[int, int]]:
     """Return the indices of the column containing (row, col)."""
-    for i in range(0, 9):
+    for i in range(9):
         if inclusive or i != row:
             yield (i, col)
 

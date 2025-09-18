@@ -17,7 +17,6 @@ class SimpleVisual:
         mask = sudoku.pencil[self.digit]
         while mask.clean():
             updated = True
-            pass
 
         for i in range(9):
             idxs = [
