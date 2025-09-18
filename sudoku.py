@@ -206,7 +206,7 @@ class Solver(Protocol):
   def solve(self, sudoku: Penciled) -> bool: ...
 
 
-class SingleDigitSimpleVisual:
+class SimpleVisual:
   def __init__(self, digit: int) -> None:
     self.digit = digit
 
@@ -266,7 +266,7 @@ class IntersectionRemoval:
     return updated
 
 
-class PencilFreeSingleCellExclusion:
+class NakedSingle:
   def solve(self, sudoku: Penciled) -> bool:
     modified = False
     digits = digits_from_pencils(sudoku)
@@ -385,10 +385,10 @@ def solve(original_sudoku: Sudoku) -> None:
   print(sudoku)
   sys.stdout.flush()
 
-  active_solvers = [SingleDigitSimpleVisual(i) for i in range(1, 10)]
+  active_solvers = [SimpleVisual(i) for i in range(1, 10)]
   solvers = [
     [IntersectionRemoval(i) for i in range(1, 10)],
-    [PencilFreeSingleCellExclusion()],
+    [NakedSingle()],
     [PencilComboExclusion()],
   ]
 
