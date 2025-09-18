@@ -1,7 +1,7 @@
 import sys
 from textwrap import dedent
 from time import sleep
-from typing import Callable, Iterable, Literal, Protocol, Iterator
+from typing import Callable, Final, Iterable, Literal, Protocol, Iterator
 from itertools import combinations
 
 import ansi
@@ -203,10 +203,14 @@ def digits_from_pencils(sudoku: Penciled) -> Sudoku:
 
 
 class Solver(Protocol):
+  needs_pencil: Final[bool]
+
   def solve(self, sudoku: Penciled) -> bool: ...
 
 
 class SimpleVisual:
+  needs_pencil: Final[bool] = False
+
   def __init__(self, digit: int) -> None:
     self.digit = digit
 
@@ -234,6 +238,8 @@ class SimpleVisual:
 
 
 class IntersectionRemoval:
+  needs_pencil: Final[bool] = False
+
   def __init__(self, digit: int) -> None:
     self.digit = digit
 
@@ -267,6 +273,8 @@ class IntersectionRemoval:
 
 
 class NakedSingle:
+  needs_pencil: Final[bool] = False
+
   def solve(self, sudoku: Penciled) -> bool:
     modified = False
     digits = digits_from_pencils(sudoku)
@@ -290,7 +298,24 @@ class NakedSingle:
     return modified
 
 
+def erase_conflicting_marks(sudoku: Penciled) -> None:
+  """Activated after each move once pencil marks have been made.
+
+  Eliminates any contradictory pencil marks every time a new cell
+  is determined for sure. This avoids bugs in the more complex
+  solvers.
+  """
+  for i in range(9):
+    for j in range(9):
+      possible: set[int] = {digit for digit in range(1,10) if sudoku.pencil[digit].grid[i*9+j]}
+      if len(possible) == 1:
+        (digit,) = possible
+        sudoku.pencil[digit].clear_around(i, j)
+
+
 class PencilComboExclusion:
+  needs_pencil: Final[bool] = True
+
   def solve(self, sudoku: Penciled) -> bool:
     modified = False
     for group in [*ROWS, *BOXES, *COLS]:
@@ -320,6 +345,8 @@ class PencilComboExclusion:
 
 
 class XYWing:
+  needs_pencil: Final[bool] = True
+
   # Can remove c from all the dotted cells
   #    [ca]      .  [ab]  .
   #  .  .   .       [bc]
@@ -452,11 +479,14 @@ class Display:
 
 
 def solve_with(sudoku: Penciled, solvers: list[Solver], visualizer: Visualizer) -> None:
+  using_pencil = any(solver.needs_pencil for solver in solvers)
   modified = True
   while modified:
     modified = False
     for solver in solvers:
       if solver.solve(sudoku):
+        if using_pencil:
+          erase_conflicting_marks(sudoku)
         visualizer(sudoku, solver)
         modified = True
 
@@ -464,7 +494,11 @@ def solve_with(sudoku: Penciled, solvers: list[Solver], visualizer: Visualizer) 
 def try_more_solvers(sudoku: Penciled, solvers: list[list[Solver]], visualizer: Visualizer) -> list[Solver]:
   for idx, more_solvers in enumerate(solvers):
     for solver in more_solvers:
+      if solver.needs_pencil:
+        erase_conflicting_marks(sudoku)  # Activating pencil marks!
       if solver.solve(sudoku):
+        if solver.needs_pencil:
+          erase_conflicting_marks(sudoku)
         visualizer(sudoku, solver)
         solvers.pop(idx)
         return more_solvers
@@ -535,15 +569,15 @@ def determine_solver_types(sudoku: Sudoku) -> set[Solver]:
 if __name__ == '__main__':
   sudoku = Sudoku(
     """
-      ··3····5·
-      ··74····9
-      ·5···3···
-      ·····6···
-      97·····21
-      ····8·37·
-      6·9··4···
-      2···7·1··
-      ·1·····9·
+      2·····3··
+      ···3···4·
+      89·······
+      ··75··28·
+      ····81···
+      ······9·3
+      ···91···6
+      78···2··4
+      ·6·····7·
     """
   )
   solvers = determine_solver_types(sudoku)
