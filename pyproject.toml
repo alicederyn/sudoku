@@ -1,0 +1,13 @@
+[project]
+name = "sudoku"
+version = "0.1.0"
+description = "Experiments with Sudoku solvers"
+requires-python = ">=3.13"
+dependencies = ["ansi >= 0.3.7"]
+
+[project.scripts]
+sudoku = "sudoku.cli:main"
+
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
