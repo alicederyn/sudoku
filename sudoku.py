@@ -322,11 +322,20 @@ def erase_conflicting_marks(sudoku: Penciled) -> None:
         sudoku.pencil[digit].clear_around(i, j)
 
 
-class PencilComboExclusion:
+class NakedCandidates:
   needs_pencil: Final[bool] = True
 
+  def __init__(self, count: int) -> None:
+    assert 2 <= count <= 4
+    self.count = count
+
   def __str__(self) -> None:
-    return "PencilComboExclusion"
+    if self.count == 2:
+      return "NakedPair"
+    elif self.count == 3:
+      return "NakedTriple"
+    else:
+      return "NakedQuad"
 
   def solve(self, sudoku: Penciled) -> bool:
     modified = False
@@ -336,8 +345,51 @@ class PencilComboExclusion:
         for (i,j) in group
         if sum(sudoku.pencil[digit].grid[i*9+j] for digit in range(1, 10)) != 1
       ]
-      for length in range(2, len(pencil_cells) - 1):
-        for cells in combinations(pencil_cells, length):
+      if len(pencil_cells) >= self.count * 2:
+        for cells in combinations(pencil_cells, self.count):
+          marks = set(
+            digit
+            for digit in range(1,10)
+            for (i,j) in cells
+            if sudoku.pencil[digit].grid[i*9+j]
+          )
+          if len(marks) < len(cells):
+            raise AssertionError('contradiction')
+          if len(marks) == len(cells):
+            for i,j in group:
+              if (i,j) not in cells:
+                for mark in marks:
+                  if sudoku.pencil[mark].grid[i*9+j]:
+                    modified = True
+                    sudoku.pencil[mark].grid[i*9+j] = 0
+    return modified
+
+
+class HiddenCandidates:
+  needs_pencil: Final[bool] = True
+
+  def __init__(self, count: int) -> None:
+    assert 2 <= count <= 4
+    self.count = count
+
+  def __str__(self) -> None:
+    if self.count == 2:
+      return "HiddenPair"
+    elif self.count == 3:
+      return "HiddenTriple"
+    else:
+      return "HiddenQuad"
+
+  def solve(self, sudoku: Penciled) -> bool:
+    modified = False
+    for group in [*ROWS, *BOXES, *COLS]:
+      pencil_cells = [
+        (i,j)
+        for (i,j) in group
+        if sum(sudoku.pencil[digit].grid[i*9+j] for digit in range(1, 10)) != 1
+      ]
+      if len(pencil_cells) > self.count * 2:
+        for cells in combinations(pencil_cells, len(pencil_cells) - self.count):
           marks = set(
             digit
             for digit in range(1,10)
@@ -551,7 +603,8 @@ SOLVERS: dict[type[Solver], list[Solver]] = {
   SimpleVisual: [SimpleVisual(i) for i in range(1, 10)],
   IntersectionRemoval: [IntersectionRemoval(i) for i in range(1, 10)],
   NakedSingle: [NakedSingle()],
-  PencilComboExclusion: [PencilComboExclusion()],
+  NakedCandidates: [NakedCandidates(count) for count in range(2,5)],
+  HiddenCandidates: [HiddenCandidates(count) for count in range(2,5)],
   XYWing: [XYWing()],
 }
 
