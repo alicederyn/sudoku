@@ -1,14 +1,14 @@
 from .digits import Digits
 from .solve import solve
 from .solvers import SOLVERS, SimpleVisual, Solver
-from .step_managers import CaptureSolvers
+from .step_managers import CaptureData
 
 
 def determine_solver_types(sudoku: Digits) -> set[type[Solver]]:
     """Determine a minimum complexity set of solver types for a sudoku."""
     solvers: set[type[Solver]] = {SimpleVisual}
     while True:
-        capture = CaptureSolvers()
+        capture = CaptureData()
         try:
             solve(sudoku, solvers, capture)
         except Exception as e:

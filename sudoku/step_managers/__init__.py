@@ -3,7 +3,7 @@ from typing import Protocol
 from sudoku.penciled import Penciled
 from sudoku.solvers import Solver
 
-from .capture_solvers import CaptureSolvers as CaptureSolvers
+from .capture_data import CaptureData as CaptureData
 from .display import Display as Display
 
 
