@@ -1,7 +1,7 @@
 import sys
 from textwrap import dedent
 from time import sleep
-from typing import Literal, Protocol, Iterator
+from typing import Callable, Iterable, Literal, Protocol, Iterator
 from itertools import combinations
 
 import ansi
@@ -401,114 +401,158 @@ def clear_screen() -> None:
     sys.stdout.write("\x1b[2J\x1b[0;0H")
     sys.stdout.flush()
 
+Visualizer = Callable[[Penciled, Solver | None], None]
 
-last_displayed: Penciled | None = None
-awaiting_input: bool = False
+class CaptureSolvers:
+  def __init__(self) -> None:
+    self.solvers: set[type[Solver]] = set()
+
+  def __call__(self, sudoku: Penciled, solver: Solver | None) -> None:
+    if solver:
+      self.solvers.add(type(solver))
+
+class Display:
+  def __init__(self, stop_on: Iterable[type[Solver]] = []) -> None:
+    self.solvers: set[type[Solver]] = set()
+    self.stop_on = tuple(stop_on)
+    self.last_displayed: Penciled | None = None
+    self.awaiting_input: bool = False
+
+  def __call__(self, sudoku: Penciled, solver: Solver | None) -> None:
+    if solver:
+      self.solvers.add(type(solver))
+    if self.awaiting_input:
+      cmd = input().strip()
+      if cmd == 'c':
+        self.awaiting_input = False
+    else:
+      sleep(0.1)
+    clear_screen()
+    if self.last_displayed:
+      old_grid = str(self.last_displayed)
+      new_grid = str(sudoku)
+      for old, new in zip(old_grid, new_grid):
+        if old == new:
+          print(new, end='')
+        else:
+          print(ansi.color.bg.yellow, end='')
+          print(new, end='')
+          print(ansi.color.fx.reset, end='')
+      print()
+    else:
+      print(sudoku)
+    sys.stdout.flush()
+    self.last_displayed = sudoku.copy()
+    if isinstance(solver, self.stop_on):
+      self.awaiting_input = True
+    if solver and self.awaiting_input:
+      print(type(solver).__name__)
 
 
-def display(sudoku: Penciled, solver: Solver) -> None:
-  global last_displayed
-  global awaiting_input
-  if awaiting_input:
-    cmd = input().strip()
-    if cmd == 'c':
-      awaiting_input = False
-  else:
-    sleep(0.1)
-  clear_screen()
-  if last_displayed:
-    old_grid = str(last_displayed)
-    new_grid = str(sudoku)
-    for old, new in zip(old_grid, new_grid):
-      if old == new:
-        print(new, end='')
-      else:
-        print(ansi.color.bg.yellow, end='')
-        print(new, end='')
-        print(ansi.color.fx.reset, end='')
-    print()
-  else:
-    print(sudoku)
-  sys.stdout.flush()
-  last_displayed = sudoku.copy()
-  if isinstance(solver, XYWing):
-    awaiting_input = True
-  if awaiting_input:
-    print(type(solver).__name__)
-
-
-def solve_with(sudoku: Penciled, solvers: list[Solver]) -> None:
+def solve_with(sudoku: Penciled, solvers: list[Solver], visualizer: Visualizer) -> None:
   modified = True
   while modified:
     modified = False
     for solver in solvers:
       if solver.solve(sudoku):
-        display(sudoku, solver)
+        visualizer(sudoku, solver)
         modified = True
 
 
-def try_more_solvers(sudoku: Penciled, solvers: list[list[Solver]]) -> list[Solver]:
+def try_more_solvers(sudoku: Penciled, solvers: list[list[Solver]], visualizer: Visualizer) -> list[Solver]:
   for idx, more_solvers in enumerate(solvers):
     for solver in more_solvers:
       if solver.solve(sudoku):
-        display(sudoku, solver)
+        visualizer(sudoku, solver)
         solvers.pop(idx)
         return more_solvers
   return []
 
 
-def solve(original_sudoku: Sudoku) -> None:
+SOLVERS: dict[type[Solver], list[Solver]] = {
+  SimpleVisual: [SimpleVisual(i) for i in range(1, 10)],
+  IntersectionRemoval: [IntersectionRemoval(i) for i in range(1, 10)],
+  NakedSingle: [NakedSingle()],
+  PencilComboExclusion: [PencilComboExclusion()],
+  XYWing: [XYWing()],
+}
+
+
+def solve(
+  original_sudoku: Sudoku,
+  initially_active: set[type[Solver]],
+  visualizer: Visualizer,
+  *,
+  allow_extras: bool = True
+) -> None:
   sudoku = Penciled(original_sudoku)
 
-  clear_screen()
-  print(sudoku)
-  sys.stdout.flush()
+  visualizer(sudoku, None)
 
-  active_solvers = [SimpleVisual(i) for i in range(1, 10)]
+  active_solvers = [
+    solver for type_ in initially_active for solver in SOLVERS[type_]
+  ]
   solvers = [
-    [IntersectionRemoval(i) for i in range(1, 10)],
-    [NakedSingle()],
-    [PencilComboExclusion()],
-    [XYWing()],
+    solvers for type_, solvers in SOLVERS.items() if type_ not in initially_active
   ]
 
   while True:
-    solve_with(sudoku, active_solvers)
+    solve_with(sudoku, active_solvers, visualizer)
 
     if sum(sum(mask.grid) for mask in sudoku.pencil.values()) == 81:
       break
 
-    next_active_solvers = try_more_solvers(sudoku, solvers)
-    if next_active_solvers:
+    if allow_extras and (next_active_solvers := try_more_solvers(sudoku, solvers, visualizer)):
       active_solvers.extend(next_active_solvers)
     else:
       print('Could not solve sudoku')
       break
 
-  print('Activated solvers:')
-  shown = set()
-  for solver in active_solvers:
-    name = type(solver).__name__
-    if name not in shown:
-      shown.add(name)
-      print(f" - {name}")
+
+def determine_solver_types(sudoku: Sudoku) -> set[Solver]:
+  solvers: set[type[Solver]] = {SimpleVisual}
+  while True:
+    capture = CaptureSolvers()
+    try:
+      solve(sudoku, solvers, capture)
+    except Exception as e:
+      solver_names = [s.__name__ for s in solvers]
+      e.add_note(f"with initial solvers: {solver_names}")
+      raise e
+    if capture.solvers == solvers:
+      return solvers
+    hardest_solver = next(
+      solver
+      for solver in reversed(SOLVERS)
+      if solver in capture.solvers
+      and solver not in solvers
+    )
+    solvers.add(hardest_solver)
 
 
 if __name__ == '__main__':
   sudoku = Sudoku(
     """
-      6
-       89     3
-       34 67 5
-        6 435
-          7 8
-          1 4
-       9
-         8  2
-      3 71
+          5 3
+        1 29
+       6    8 5
+      6 7   2 1
+         2    7
+      1
+          1
+      4528
+        3   54
     """
   )
+  solvers = determine_solver_types(sudoku)
+
   try:
-    solve(sudoku)
+    display = Display()
+    solve(sudoku, solvers, display, allow_extras=False)
+    assert solvers == display.solvers
+    print('Activated solvers:')
+    for type_ in SOLVERS:  # Print in order of difficulty
+      if type_ in solvers:
+        print(f" - {type_.__name__}")
   except KeyboardInterrupt:
     pass
