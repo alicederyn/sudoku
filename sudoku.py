@@ -422,9 +422,11 @@ class XYWing:
     j3: int,
   ) -> Iterator[tuple[int, int]]:
     if type_ == 'row':
-      return self.overlap_row(i1,j1,i2,j2,i3,j3)
+      for i,j in self.overlap_row(i1,j1,i2,j2,i3,j3):
+        yield i,j
     else:
-      return self.overlap_row(j1,i1,j2,i2,j3,i3)
+      for i,j in self.overlap_row(j1,i1,j2,i2,j3,i3):
+        yield j,i
 
   def solve(self, sudoku: Penciled) -> bool:
     marks = [
@@ -610,15 +612,15 @@ def determine_solver_types(sudoku: Sudoku) -> set[Solver]:
 if __name__ == '__main__':
   sudoku = Sudoku(
     """
-      2·····3··
-      ···3···4·
-      89·······
-      ··75··28·
-      ····81···
-      ······9·3
-      ···91···6
-      78···2··4
-      ·6·····7·
+      5··8·1···
+      ··8·3··7·
+      ·1··4··3·
+      ····9····
+      49·······
+      6····3··1
+      ··24····3
+      ·······26
+      8··7···9·
     """
   )
   solvers = determine_solver_types(sudoku)
