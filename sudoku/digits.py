@@ -14,6 +14,7 @@ class Digits:
                         self.grid[i * 9 + j] = int(char)
                     except Exception as e:
                         e.add_note(f"on cell {i + 1}x{j + 1}")
+                        raise
 
     def copy(self) -> "Digits":
         result = Digits()
