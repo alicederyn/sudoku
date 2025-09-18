@@ -1,8 +1,8 @@
-import ansi.color
 import sys
 from time import sleep
-
 from typing import Iterable
+
+import ansi.color
 
 from sudoku.penciled import Penciled
 from sudoku.solvers import SOLVERS, Solver

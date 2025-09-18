@@ -1,7 +1,7 @@
 from .determine_solver_types import determine_solver_types
 from .digits import Digits
-from .step_managers import Display
 from .solve import solve
+from .step_managers import Display
 
 
 def main() -> None:
