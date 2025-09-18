@@ -484,6 +484,8 @@ def solve_with(sudoku: Penciled, solvers: list[Solver], visualizer: Visualizer) 
   while modified:
     modified = False
     for solver in solvers:
+      if modified and not isinstance(solver, SimpleVisual):
+        continue
       if solver.solve(sudoku):
         if using_pencil:
           erase_conflicting_marks(sudoku)
