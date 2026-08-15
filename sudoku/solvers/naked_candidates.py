@@ -31,12 +31,12 @@ class NakedCandidates:
             ]
             if len(pencil_cells) >= self.count * 2:
                 for cells in combinations(pencil_cells, self.count):
-                    marks = set(
+                    marks = {
                         digit
                         for digit in range(1, 10)
                         for (i, j) in cells
                         if sudoku.pencil[digit].grid[i * 9 + j]
-                    )
+                    }
                     if len(marks) < len(cells):
                         raise AssertionError("contradiction")
                     if len(marks) == len(cells):
