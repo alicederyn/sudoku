@@ -75,7 +75,6 @@ def mask_from_sudoku(sudoku: Digits, digit: int) -> Mask:
                 if mask.grid[j]:
                     mask.grid[j] = 0
             mask.grid[i] = 1
-        elif sudoku.grid[i] is not None:
-            if mask.grid[i]:
-                mask.grid[i] = 0
+        elif sudoku.grid[i] is not None and mask.grid[i]:
+            mask.grid[i] = 0
     return mask
