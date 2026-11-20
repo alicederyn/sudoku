@@ -79,6 +79,36 @@ class XYWing:
             for i, j in self.overlap_row(j1, i1, j2, i2, j3, i3):
                 yield j, i
 
+    def row_column_wings(
+        self, marks: list[set[int]]
+    ) -> Iterator[tuple[tuple[int, int], int]]:
+        """Find wings in the pivot's row and column, neither in its box.
+
+        Yields the one cell that sees both wings, and the digit to remove.
+        """
+        for i1 in range(9):
+            for j1 in range(9):
+                pivot = marks[i1 * 9 + j1]
+                if len(pivot) != 2:
+                    continue
+                for j2 in range(9):
+                    row_wing = marks[i1 * 9 + j2]
+                    if j2 // 3 == j1 // 3 or len(row_wing) != 2:
+                        continue
+                    if len(pivot & row_wing) != 1:
+                        continue
+                    for i3 in range(9):
+                        col_wing = marks[i3 * 9 + j1]
+                        if i3 // 3 == i1 // 3 or len(col_wing) != 2:
+                            continue
+                        if (
+                            len(pivot & col_wing) == 1
+                            and pivot & col_wing != pivot & row_wing
+                            and row_wing - pivot == col_wing - pivot
+                        ):
+                            (c_digit,) = row_wing - pivot
+                            yield (i3, j2), c_digit
+
     def solve(self, sudoku: Penciled) -> bool:
         marks = [
             {d for d in range(1, 10) if sudoku.pencil[d].grid[idx]} for idx in range(81)
@@ -91,4 +121,8 @@ class XYWing:
                 if c_digit in marks[i * 9 + j]:
                     modified = True
                     sudoku.pencil[c_digit].grid[i * 9 + j] = 0
+        for (i, j), c_digit in self.row_column_wings(marks):
+            if c_digit in marks[i * 9 + j]:
+                modified = True
+                sudoku.pencil[c_digit].grid[i * 9 + j] = 0
         return modified

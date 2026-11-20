@@ -132,3 +132,27 @@ def test_pencil_singles_puzzle_needs_no_harder_pencil_solver() -> None:
 
     assert PencilNakedSingle in solvers
     assert not solvers & {NakedCandidates, HiddenCandidates, XYWing}
+
+
+def test_xy_wing_row_column() -> None:
+    # Stuck until the pivot r6c1 {2,9}, row wing r6c6 {7,9} and column
+    # wing r8c1 {2,7} remove 7 from r8c6. No wing is in the pivot's box.
+    sudoku = Digits(
+        """
+            ······326
+            52·6·3···
+            4······7·
+            3·5···8··
+            ·7·561··3
+            ··1·8····
+            ·9·····8·
+            ···1··9·5
+            ···4····1
+        """
+    )
+    run_data = CheckPlacements()
+
+    solve(sudoku, {SimpleVisual, IntersectionRemoval, XYWing}, run_data)
+
+    assert run_data.solution is not None
+    assert XYWing in run_data.solvers
