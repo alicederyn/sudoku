@@ -73,7 +73,7 @@ def solve(
     while True:
         solve_with(sudoku, active_solvers, visualizer)
 
-        if sum(sum(mask.grid) for mask in sudoku.pencil.values()) == 81:
+        if sudoku.solved:
             visualizer.on_solved(sudoku)
             break
 

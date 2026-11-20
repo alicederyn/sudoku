@@ -14,7 +14,7 @@ def test_naked_single_fills_unique_cell_and_clears_conflicts() -> None:
     for d in range(1, 10):
         p.pencil[d].grid = [1] * 81
 
-    # Make eight cells in the same row singletons with digits 1..8 (excluding 9)
+    # Place digits 1..8 in the other eight cells of the row
     assigned = 1
     for j in range(9):
         if j == col:
@@ -23,11 +23,10 @@ def test_naked_single_fills_unique_cell_and_clears_conflicts() -> None:
         # Assign a distinct digit from 1..8
         digit = assigned
         assigned += 1
-        for d in range(1, 10):
-            p.pencil[d].grid[cell_idx] = 1 if d == digit else 0
+        p.place(cell_idx, digit)
 
-    # Target cell should still have multiple candidates in pencils (not a singleton yet)
-    assert sum(p.pencil[d].grid[idx] for d in range(1, 10)) == 9
+    # Placing erased 1..8 from the target, leaving only 9 in its marks
+    assert p.placed[idx] is None
 
     solver = NakedSingle()
     modified = solver.solve(p)
@@ -62,3 +61,16 @@ def test_naked_single_fills_unique_cell_and_clears_conflicts() -> None:
             if i == row and j == col:
                 continue
             assert p.pencil[9].grid[i * 9 + j] == 0
+
+
+def test_naked_single_ignores_cells_not_yet_placed() -> None:
+    # Peers whose marks are down to one digit are not placed: seeing that
+    # needs pencil marks, so the visual NakedSingle must not use them.
+    p = Penciled()
+    row = 4
+    for j, digit in enumerate(range(1, 9)):
+        for d in range(1, 10):
+            p.pencil[d].grid[row * 9 + j] = 1 if d == digit else 0
+
+    assert NakedSingle().solve(p) is False
+    assert p.placed[row * 9 + 8] is None

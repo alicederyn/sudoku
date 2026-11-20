@@ -1,5 +1,5 @@
 from sudoku.digits import Digits
-from sudoku.penciled import Penciled, digits_from_pencils
+from sudoku.penciled import Penciled, placed_digits
 from sudoku.solvers import Solver
 
 
@@ -17,4 +17,4 @@ class CaptureData:
         self.unsolvable = True
 
     def on_solved(self, sudoku: Penciled) -> None:
-        self.solution = digits_from_pencils(sudoku)
+        self.solution = placed_digits(sudoku)

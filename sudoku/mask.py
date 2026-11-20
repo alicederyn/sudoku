@@ -1,6 +1,5 @@
 from collections.abc import Iterable
 
-from .digits import Digits
 from .houses import BOXES, COLS, ROWS, box_of, col_of, row_of
 
 
@@ -65,16 +64,3 @@ class Mask:
                     chars += "│"
                 chars += char if self.grid[i * 9 + j] else " "
         return "".join(chars)
-
-
-def mask_from_sudoku(sudoku: Digits, digit: int) -> Mask:
-    mask = Mask()
-    for i in range(81):
-        if sudoku.grid[i] == digit:
-            for j in range((i // 9) * 9, (i // 9) * 9 + 9):
-                if mask.grid[j]:
-                    mask.grid[j] = 0
-            mask.grid[i] = 1
-        elif sudoku.grid[i] is not None and mask.grid[i]:
-            mask.grid[i] = 0
-    return mask

@@ -1,9 +1,12 @@
 from typing import Final
 
+from sudoku.houses import BOXES, COLS, ROWS
 from sudoku.penciled import Penciled
 
 
 class SimpleVisual:
+    """Hidden singles for one digit: the only place left for it in a house."""
+
     needs_pencil: Final[bool] = False
 
     def __init__(self, digit: int) -> None:
@@ -13,22 +16,15 @@ class SimpleVisual:
         return f"SimpleVisual({self.digit})"
 
     def solve(self, sudoku: Penciled) -> bool:
+        mask = sudoku.pencil[self.digit].grid
         updated = False
-        mask = sudoku.pencil[self.digit]
-        while mask.clean():
-            updated = True
-
-        for i in range(9):
-            idxs = [
-                idx
-                for idx in range(i * 9, i * 9 + 9)
-                if sudoku.pencil[self.digit].grid[idx]
-            ]
-            if len(idxs) == 1:
-                (idx,) = idxs
-                for v in range(1, 10):
-                    if v != self.digit and sudoku.pencil[v].grid[idx]:
-                        updated = True
-                        sudoku.pencil[v].grid[idx] = 0
-
+        progress = True
+        while progress:
+            progress = False
+            for house in (*ROWS, *BOXES, *COLS):
+                idxs = [i * 9 + j for (i, j) in house if mask[i * 9 + j]]
+                if not idxs:
+                    raise AssertionError("contradiction")
+                if len(idxs) == 1 and sudoku.place(idxs[0], self.digit):
+                    progress = updated = True
         return updated
