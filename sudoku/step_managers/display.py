@@ -5,7 +5,7 @@ from time import sleep
 import ansi.color
 
 from sudoku.penciled import Penciled
-from sudoku.solvers import SOLVERS, Solver
+from sudoku.solvers import Solver, grade
 
 
 def clear_screen() -> None:
@@ -60,7 +60,6 @@ class Display:
         sys.exit(1)
 
     def on_solved(self, sudoku: Penciled) -> None:
-        print("Activated solvers:")
-        for type_ in SOLVERS:  # Print in order of difficulty
-            if type_ in self.solvers:
-                print(f" - {type_.__name__}")
+        print("Techniques used:")
+        for name in grade(self.solvers):
+            print(f" - {name}")

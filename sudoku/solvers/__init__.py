@@ -27,3 +27,26 @@ SOLVERS: dict[type[Solver], list[Solver]] = {
     HiddenCandidates: [HiddenCandidates(count) for count in range(2, 5)],
     XYWing: [XYWing()],
 }
+
+
+def grade(types: set[type[Solver]]) -> list[str]:
+    """Name the techniques a set of solver types represents, easiest first.
+
+    The two naked singles differ only in tier, so both show as NakedSingle,
+    and PencilMarks is added if any solver needs pencil marks. This is for
+    people to read: it can't be turned back into solver types.
+    """
+    names: list[str] = []
+    for type_ in SOLVERS:
+        if type_ not in types:
+            continue
+        name = (
+            "NakedSingle"
+            if type_ in (VisualNakedSingle, PencilNakedSingle)
+            else type_.__name__
+        )
+        if name not in names:
+            names.append(name)
+    if any(type_.needs_pencil for type_ in types):
+        names.append("PencilMarks")
+    return names
