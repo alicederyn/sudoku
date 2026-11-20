@@ -5,7 +5,8 @@ from sudoku.penciled import Penciled
 from .hidden_candidates import HiddenCandidates as HiddenCandidates
 from .intersection_removal import IntersectionRemoval as IntersectionRemoval
 from .naked_candidates import NakedCandidates as NakedCandidates
-from .naked_single import NakedSingle as NakedSingle
+from .naked_single import PencilNakedSingle as PencilNakedSingle
+from .naked_single import VisualNakedSingle as VisualNakedSingle
 from .simple_visual import SimpleVisual as SimpleVisual
 from .xy_wing import XYWing as XYWing
 
@@ -20,7 +21,8 @@ class Solver(Protocol):
 SOLVERS: dict[type[Solver], list[Solver]] = {
     SimpleVisual: [SimpleVisual(i) for i in range(1, 10)],
     IntersectionRemoval: [IntersectionRemoval(i) for i in range(1, 10)],
-    NakedSingle: [NakedSingle()],
+    VisualNakedSingle: [VisualNakedSingle()],
+    PencilNakedSingle: [PencilNakedSingle()],
     NakedCandidates: [NakedCandidates(count) for count in range(2, 5)],
     HiddenCandidates: [HiddenCandidates(count) for count in range(2, 5)],
     XYWing: [XYWing()],

@@ -1,30 +1,19 @@
 from .digits import Digits
 from .penciled import Penciled
-from .solvers import SOLVERS, SimpleVisual, Solver
+from .solvers import SOLVERS, PencilNakedSingle, SimpleVisual, Solver
 from .step_managers import StepManager
 
 
-def erase_conflicting_marks(sudoku: Penciled) -> None:
-    """Activated after each move once pencil marks have been made.
-
-    Eliminates any contradictory pencil marks every time a new cell
-    is determined for sure. This avoids bugs in the more complex
-    solvers.
-    """
-    for i in range(9):
-        for j in range(9):
-            possible: set[int] = {
-                digit for digit in range(1, 10) if sudoku.pencil[digit].grid[i * 9 + j]
-            }
-            if len(possible) == 1:
-                (digit,) = possible
-                sudoku.pencil[digit].clear_around(i, j)
+def with_pencil_singles(types: set[type[Solver]]) -> set[type[Solver]]:
+    """Anyone keeping pencil marks also spots cells down to one candidate."""
+    if any(type_.needs_pencil for type_ in types):
+        return types | {PencilNakedSingle}
+    return types
 
 
 def solve_with(
     sudoku: Penciled, solvers: list[Solver], visualizer: StepManager
 ) -> None:
-    using_pencil = any(solver.needs_pencil for solver in solvers)
     modified = True
     while modified:
         modified = False
@@ -32,26 +21,20 @@ def solve_with(
             if modified and not isinstance(solver, SimpleVisual):
                 continue
             if solver.solve(sudoku):
-                if using_pencil:
-                    erase_conflicting_marks(sudoku)
                 visualizer.draw(sudoku, solver)
                 modified = True
 
 
 def try_more_solvers(
-    sudoku: Penciled, solvers: list[list[Solver]], visualizer: StepManager
-) -> list[Solver]:
-    for idx, more_solvers in enumerate(solvers):
-        for solver in more_solvers:
-            if solver.needs_pencil:
-                erase_conflicting_marks(sudoku)  # Activating pencil marks!
+    sudoku: Penciled, inactive: list[type[Solver]], visualizer: StepManager
+) -> set[type[Solver]]:
+    """Find the easiest inactive solver type that makes progress, if any."""
+    for type_ in inactive:
+        for solver in SOLVERS[type_]:
             if solver.solve(sudoku):
-                if solver.needs_pencil:
-                    erase_conflicting_marks(sudoku)
                 visualizer.draw(sudoku, solver)
-                solvers.pop(idx)
-                return more_solvers
-    return []
+                return with_pencil_singles({type_})
+    return set()
 
 
 def solve(
@@ -65,22 +48,29 @@ def solve(
 
     visualizer.draw(sudoku, None)
 
-    active_solvers = [solver for type_ in initially_active for solver in SOLVERS[type_]]
-    solvers = [
-        solvers for type_, solvers in SOLVERS.items() if type_ not in initially_active
-    ]
+    active = with_pencil_singles(set(initially_active))
 
     while True:
-        solve_with(sudoku, active_solvers, visualizer)
+        solve_with(
+            sudoku,
+            [
+                solver
+                for type_ in SOLVERS
+                if type_ in active
+                for solver in SOLVERS[type_]
+            ],
+            visualizer,
+        )
 
         if sudoku.solved:
             visualizer.on_solved(sudoku)
             break
 
+        inactive = [type_ for type_ in SOLVERS if type_ not in active]
         if allow_extras and (
-            next_active_solvers := try_more_solvers(sudoku, solvers, visualizer)
+            next_active := try_more_solvers(sudoku, inactive, visualizer)
         ):
-            active_solvers.extend(next_active_solvers)
+            active |= next_active
         else:
             visualizer.on_unsolvable(sudoku)
             break
