@@ -10,7 +10,7 @@ sudoku = "sudoku.cli:main"
 
 [dependency-groups]
 dev = [
-  "pytest >= 8.4.2",
+  "pytest >= 9.2.0",
 ]
 lint = [
   "ruff >= 0.17.6",
