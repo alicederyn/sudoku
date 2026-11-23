@@ -2,7 +2,7 @@
 
 2026-11-23
 
-**Status:** Proposed
+**Status:** Accepted
 
 ## Decision
 
