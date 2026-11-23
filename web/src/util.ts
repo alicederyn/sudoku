@@ -4,7 +4,7 @@ export function assert(condition: boolean, message: string): asserts condition {
   }
 }
 
-/** Yield every k-item subsequence of items, in the order of Python's itertools.combinations. */
+/** Yield every k-item subsequence of items, in lexicographic order of their positions. */
 export function* combinations<T>(items: readonly T[], k: number): Generator<T[]> {
   const n = items.length;
   if (k > n) {

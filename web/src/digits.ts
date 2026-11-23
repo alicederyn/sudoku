@@ -6,7 +6,7 @@ export function isDigit(value: number): value is Digit {
   return Number.isInteger(value) && value >= 1 && value <= 9;
 }
 
-/** Remove the whitespace every non-blank line starts with, like Python's textwrap.dedent. */
+/** Remove the whitespace every non-blank line starts with, and blank out whitespace-only lines. */
 function dedent(text: string): string {
   const lines = text.split("\n");
   const indents = lines

@@ -1,29 +1,12 @@
-name: Python package
+name: Checks
 
-on: 
+on:
    workflow_dispatch: {}
    push: {}
    schedule:
      - cron: "0 5 * * *"
 
 jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-      - name: Install the latest version of uv
-        uses: astral-sh/setup-uv@v6
-        with:
-          version: "latest"
-      - run: uv run pytest
-  lint:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-      - name: ruff-action
-        uses: astral-sh/ruff-action@v3.5.1
   web:
     runs-on: ubuntu-latest
     defaults:
