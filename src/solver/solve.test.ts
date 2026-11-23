@@ -6,6 +6,7 @@ import { boxOf, colOf, rowOf } from "./houses";
 import type { Penciled } from "./penciled";
 import { solve } from "./solve";
 import {
+  grade,
   HiddenCandidates,
   IntersectionRemoval,
   NakedCandidates,
@@ -136,6 +137,30 @@ test("pencil singles puzzle needs no harder pencil solver", () => {
   for (const harder of [NakedCandidates, HiddenCandidates, XYWing]) {
     expect(solvers.has(harder)).toBe(false);
   }
+});
+
+test("grade drops a solver that stops helping once a harder one is active", () => {
+  // Grading adds XYWing, then PencilNakedSingle, then IntersectionRemoval.
+  // With IntersectionRemoval active the solve no longer needs
+  // PencilNakedSingle, so it uses fewer solvers than were active.
+  const sudoku = new Digits(`
+      ·3·6·····
+      ·····4·9·
+      ··53·12··
+      64·1·····
+      ··9···1··
+      ·7······8
+      ··8··6···
+      2·······3
+      7·····546
+  `);
+
+  expect(grade(determineSolverTypes(sudoku))).toEqual([
+    "SimpleVisual",
+    "IntersectionRemoval",
+    "XYWing",
+    "PencilMarks",
+  ]);
 });
 
 test("xy wing row column", () => {

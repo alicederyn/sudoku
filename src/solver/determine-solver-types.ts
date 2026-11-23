@@ -2,7 +2,6 @@ import type { Digits } from "./digits";
 import { solve } from "./solve";
 import { SimpleVisual, SOLVERS, type SolverType } from "./solvers";
 import { CaptureData } from "./step-managers";
-import { setsEqual } from "./util";
 
 /** Determine a minimum complexity set of solver types for a sudoku. */
 export function determineSolverTypes(sudoku: Digits): Set<SolverType> {
@@ -17,16 +16,15 @@ export function determineSolverTypes(sudoku: Digits): Set<SolverType> {
         cause: e,
       });
     }
-    if (capture.unsolvable || setsEqual(capture.solvers, solvers)) {
-      return capture.solvers;
-    }
     const hardestSolver = [...SOLVERS.keys()]
       .reverse()
       .find((solver) => capture.solvers.has(solver) && !solvers.has(solver));
-    if (hardestSolver === undefined) {
-      throw new Error(
-        `solvers used [${[...capture.solvers].map((s) => s.techniqueName).join(", ")}] add none to the initial [${[...solvers].map((s) => s.techniqueName).join(", ")}], yet the sets differ`,
-      );
+    // Return once the solve needed nothing new. It may have used fewer
+    // solvers than were active: a solver added earlier can stop helping once
+    // a harder one is active. Solving again from just the ones used repeats
+    // the same steps, since the rest never made progress.
+    if (capture.unsolvable || hardestSolver === undefined) {
+      return capture.solvers;
     }
     solvers.add(hardestSolver);
   }
