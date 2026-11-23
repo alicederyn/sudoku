@@ -26,4 +26,4 @@ Static hosting has no server code to write, secure or operate.
 
 ## Confidence and when to revisit
 
-Confident: solving and grading one puzzle is light work, even for a phone. Revisit if solving, grading or generating puzzles proves too slow in the browser on a phone, or if we want saved games to sync between devices.
+Confident: solving and grading one puzzle is light work, even for a phone. Revisit if solving or grading a puzzle proves too slow in the browser on a phone, or if we want saved games to sync between devices.
