@@ -1,10 +1,10 @@
 import { expect, test } from "vitest";
 
-import { determineSolverTypes } from "../../src/determine-solver-types";
-import { Digits } from "../../src/digits";
-import { boxOf, colOf, rowOf } from "../../src/houses";
-import type { Penciled } from "../../src/penciled";
-import { solve } from "../../src/solve";
+import { determineSolverTypes } from "./determine-solver-types";
+import { Digits } from "./digits";
+import { boxOf, colOf, rowOf } from "./houses";
+import type { Penciled } from "./penciled";
+import { solve } from "./solve";
 import {
   HiddenCandidates,
   IntersectionRemoval,
@@ -14,8 +14,8 @@ import {
   type Solver,
   VisualNakedSingle,
   XYWing,
-} from "../../src/solvers";
-import { CaptureData } from "../../src/step-managers";
+} from "./solvers";
+import { CaptureData } from "./step-managers";
 
 const PENCIL_SINGLES_PUZZLE = new Digits(`
     ··8·7····

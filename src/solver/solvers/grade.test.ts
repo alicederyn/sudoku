@@ -7,7 +7,7 @@ import {
   PencilNakedSingle,
   SimpleVisual,
   VisualNakedSingle,
-} from "../../../src/solvers";
+} from ".";
 
 test("visual grade has no pencil marks", () => {
   expect(grade(new Set([SimpleVisual, VisualNakedSingle]))).toEqual([

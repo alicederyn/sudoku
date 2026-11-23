@@ -1,8 +1,8 @@
 import { expect, test } from "vitest";
 
-import { type Digit, DIGITS } from "../../../src/digits";
-import { Penciled } from "../../../src/penciled";
-import { PencilNakedSingle, VisualNakedSingle } from "../../../src/solvers";
+import { type Digit, DIGITS } from "../digits";
+import { Penciled } from "../penciled";
+import { PencilNakedSingle, VisualNakedSingle } from ".";
 import { setMarks } from "./set-marks";
 
 test("naked single fills unique cell and clears conflicts", () => {

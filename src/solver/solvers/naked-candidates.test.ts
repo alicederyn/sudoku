@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 
-import { Penciled } from "../../../src/penciled";
-import { NakedCandidates } from "../../../src/solvers";
+import { Penciled } from "../penciled";
+import { NakedCandidates } from ".";
 import { setMarks } from "./set-marks";
 
 test("naked pair eliminates marks from other cells in row", () => {

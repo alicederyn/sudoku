@@ -1,8 +1,8 @@
 import { expect, test } from "vitest";
 
-import { DIGITS } from "../../../src/digits";
-import { Penciled } from "../../../src/penciled";
-import { SimpleVisual } from "../../../src/solvers";
+import { DIGITS } from "../digits";
+import { Penciled } from "../penciled";
+import { SimpleVisual } from ".";
 
 test("simple visual places digit when single location in row", () => {
   const p = new Penciled();

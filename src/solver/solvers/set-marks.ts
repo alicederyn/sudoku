@@ -1,5 +1,5 @@
-import { type Digit, DIGITS } from "../../../src/digits";
-import type { Penciled } from "../../../src/penciled";
+import { type Digit, DIGITS } from "../digits";
+import type { Penciled } from "../penciled";
 
 /** Pencil exactly the given digits into a cell. */
 export function setMarks(p: Penciled, idx: number, digits: readonly Digit[]): void {

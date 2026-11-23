@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 
-import { Penciled } from "../../../src/penciled";
-import { XYWing } from "../../../src/solvers";
+import { Penciled } from "../penciled";
+import { XYWing } from ".";
 import { setMarks } from "./set-marks";
 
 test("xy wing eliminates candidate in overlap", () => {

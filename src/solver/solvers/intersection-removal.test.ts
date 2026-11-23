@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 
-import { Penciled } from "../../../src/penciled";
-import { IntersectionRemoval } from "../../../src/solvers";
+import { Penciled } from "../penciled";
+import { IntersectionRemoval } from ".";
 
 test("intersection removal eliminates in row outside box", () => {
   const p = new Penciled();

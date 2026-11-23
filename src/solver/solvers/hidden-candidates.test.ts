@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 
-import { Penciled } from "../../../src/penciled";
-import { HiddenCandidates } from "../../../src/solvers";
+import { Penciled } from "../penciled";
+import { HiddenCandidates } from ".";
 import { setMarks } from "./set-marks";
 
 test("hidden pair restricts two cells in row", () => {
