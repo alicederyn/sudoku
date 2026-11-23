@@ -2,7 +2,7 @@
 
 A sudoku solver and grader, becoming an Android app. Read `doc/adr/` before changing direction; reversals need a new ADR.
 
-The code is TypeScript (ADR-003); the solver and grader are in `src/solver/`, with tests beside the code as `*.test.ts`. Check it with `npm run typecheck`, `npm run lint`, `npm run format:check` and `npm test`.
+The code is TypeScript; the solver and grader are in `src/solver/`, with tests beside the code as `*.test.ts`. Check it with `npm run typecheck`, `npm run lint`, `npm run format:check` and `npm test`.
 
 Ask the user about every user-visible decision (what a setting applies to, defaults, wording, layout); never guess, even when the answer seems obvious. Error message text is the exception: write it to be precise and useful for diagnosing problems, without asking.
 
