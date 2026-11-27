@@ -56,3 +56,13 @@ export function grade(types: ReadonlySet<SolverType>): string[] {
   }
   return names;
 }
+
+/** The hardest of a set of solver types, by their place in SOLVERS. */
+export function hardest(types: ReadonlySet<SolverType>): SolverType {
+  const result = [...SOLVERS.keys()].reverse().find((type) => types.has(type));
+  if (result === undefined) {
+    const names = [...types].map((type) => type.techniqueName);
+    throw new Error(`no ranked solver type among [${names.join(", ")}]`);
+  }
+  return result;
+}

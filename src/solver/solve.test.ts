@@ -184,3 +184,20 @@ test("xy wing row column", () => {
   expect(runData.solution).not.toBeNull();
   expect(runData.solvers.has(XYWing)).toBe(true);
 });
+
+test("grading a sudoku no solver finishes throws", () => {
+  // Two solutions: the 1s and 2s in the top-left corners can swap.
+  const sudoku = new Digits(`
+      ··3456789
+      456789123
+      789123456
+      ··4365897
+      365897214
+      897214365
+      531642978
+      642978531
+      978531642
+  `);
+
+  expect(() => determineSolverTypes(sudoku)).toThrow(/no solver finishes this sudoku/);
+});
