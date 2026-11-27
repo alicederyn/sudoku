@@ -1,6 +1,6 @@
 // Regenerate src/puzzles/starters.json: a few symmetric puzzles for each
 // technique, from a fixed seed so the output is reproducible. Rerun it
-// whenever the solver ranking changes.
+// whenever the solver ranking changes: `npm run generate:starters`.
 import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
