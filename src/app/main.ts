@@ -61,6 +61,15 @@ window.addEventListener("unhandledrejection", (event) => {
   showFailure(describeError(event.reason));
 });
 
+// The service worker is built by vite.config.ts, so it exists only in production builds.
+if (import.meta.env.PROD) {
+  navigator.serviceWorker.register("./sw.js").catch((error: unknown) => {
+    showFailure(
+      describeError(new Error("could not register the service worker sw.js", { cause: error })),
+    );
+  });
+}
+
 function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   props: Partial<HTMLElementTagNameMap[K]> = {},
