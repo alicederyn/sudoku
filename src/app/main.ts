@@ -1,7 +1,7 @@
 import { fromPuzzleRows } from "../generator";
 import { Backlog } from "../puzzles/backlog";
 import type { PuzzleFile } from "../puzzles/puzzle-file";
-import { type Digit, DIGITS } from "../solver/digits";
+import { type Digit, DIGITS, isDigit } from "../solver/digits";
 import type { SolverType } from "../solver/solvers";
 import { Game, type SavedGame } from "./game";
 import type { GeneratedMessage, WorkerFailure } from "./generator-worker";
@@ -113,11 +113,44 @@ function saveBacklog(): void {
 
 function saveGame(): void {
   if (screen.kind === "playing") {
-    const saved = { technique: screen.technique.techniqueName, ...screen.game.toJSON() };
+    const saved: SavedPlay = {
+      technique: screen.technique.techniqueName,
+      digit: screen.digit,
+      pencil: screen.pencil,
+      ...screen.game.toJSON(),
+    };
     localStorage.setItem(GAME_KEY, JSON.stringify(saved));
   } else {
     localStorage.removeItem(GAME_KEY);
   }
+}
+
+interface SavedPlay extends SavedGame {
+  technique: string;
+  /** Absent in saves made before the selected digit was stored. */
+  digit?: Digit | null;
+  /** Absent in saves made before pencil mode was stored. */
+  pencil?: boolean;
+}
+
+function restoreDigit(value: unknown): Digit | null {
+  if (value === undefined || value === null) {
+    return null;
+  }
+  if (typeof value !== "number" || !isDigit(value)) {
+    throw new Error(`saved selected digit is not 1-9 or null: ${JSON.stringify(value)}`);
+  }
+  return value;
+}
+
+function restorePencil(value: unknown): boolean {
+  if (value === undefined) {
+    return false;
+  }
+  if (typeof value !== "boolean") {
+    throw new Error(`saved pencil mode is not a boolean: ${JSON.stringify(value)}`);
+  }
+  return value;
 }
 
 function loadState(): void {
@@ -126,15 +159,16 @@ function loadState(): void {
     savedBacklog === null
       ? Backlog.withStarters(BACKLOG_CAPACITY)
       : Backlog.fromJSON(savedBacklog as PuzzleFile, BACKLOG_CAPACITY);
-  const savedGame = loadJSON(GAME_KEY) as (SavedGame & { technique: string }) | null;
+  const savedGame = loadJSON(GAME_KEY) as SavedPlay | null;
   if (savedGame !== null) {
     try {
       screen = {
         kind: "playing",
         technique: techniqueByName(savedGame.technique),
         game: Game.fromJSON(savedGame),
-        digit: null,
-        pencil: false,
+        // Saves from before the digit and pencil mode were stored lack these fields.
+        digit: restoreDigit(savedGame.digit),
+        pencil: restorePencil(savedGame.pencil),
       };
     } catch (error) {
       throw new Error(`could not restore the saved game`, { cause: error });
@@ -293,6 +327,7 @@ function renderGame(state: Extract<Screen, { kind: "playing" }>): HTMLElement[] 
     textContent: "✎ Pencil",
     onclick: () => {
       state.pencil = !state.pencil;
+      saveGame();
       render();
     },
   });
@@ -306,6 +341,7 @@ function renderGame(state: Extract<Screen, { kind: "playing" }>): HTMLElement[] 
         textContent: String(d),
         onclick: () => {
           state.digit = d;
+          saveGame();
           render();
         },
       }),
