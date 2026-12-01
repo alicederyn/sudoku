@@ -63,11 +63,24 @@ window.addEventListener("unhandledrejection", (event) => {
 
 // The service worker is built by vite.config.ts, so it exists only in production builds.
 if (import.meta.env.PROD) {
-  navigator.serviceWorker.register("./sw.js").catch((error: unknown) => {
-    showFailure(
-      describeError(new Error("could not register the service worker sw.js", { cause: error })),
-    );
-  });
+  navigator.serviceWorker.register("./sw.js").then(
+    (registration) => {
+      // Check for a new deploy on every start; the browser's own check doesn't reliably run.
+      // Offline, the check is expected to fail and the cached version keeps working.
+      registration.update().catch((error: unknown) => {
+        if (navigator.onLine) {
+          showFailure(
+            describeError(new Error("could not check sw.js for an update", { cause: error })),
+          );
+        }
+      });
+    },
+    (error: unknown) => {
+      showFailure(
+        describeError(new Error("could not register the service worker sw.js", { cause: error })),
+      );
+    },
+  );
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(

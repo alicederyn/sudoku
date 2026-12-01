@@ -42,7 +42,14 @@ function serviceWorker(): Plugin {
 const FILES = ${JSON.stringify(files)};
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES)));
+  // cache: "reload" bypasses the HTTP cache, which could otherwise hand back the previous deploy's files.
+  // skipWaiting lets a new version take over on the next load instead of after every window is closed.
+  event.waitUntil(
+    caches
+      .open(CACHE)
+      .then((cache) => cache.addAll(FILES.map((file) => new Request(file, { cache: "reload" }))))
+      .then(() => self.skipWaiting()),
+  );
 });
 
 self.addEventListener("activate", (event) => {
