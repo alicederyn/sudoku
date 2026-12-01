@@ -65,6 +65,19 @@ test("solved only when every house holds each digit once", () => {
   expect(game.solved).toBe(true);
 });
 
+test("a lone correct pencil mark counts as solved, but not several marks or a wrong one", () => {
+  const game = new Game(puzzleMissing([0, 1]));
+  game.tap(0, 5, false);
+  game.tap(1, 3, true);
+  game.tap(1, 4, true);
+  expect(game.solved).toBe(false);
+  game.tap(1, 3, true);
+  expect(game.solved).toBe(false);
+  game.tap(1, 4, true);
+  game.tap(1, 3, true);
+  expect(game.solved).toBe(true);
+});
+
 test("round-trips through JSON", () => {
   const game = new Game(puzzleMissing([0, 1, 2]));
   game.tap(0, 5, false);

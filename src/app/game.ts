@@ -48,7 +48,27 @@ export class Game {
     return true;
   }
 
-  /** Whether every cell is filled and every row, column and box holds each digit once. */
+  /**
+   * The digit a cell is settled on: its given, what the player wrote, or the
+   * only pencil mark in an otherwise empty cell. Null if none of those.
+   */
+  settledDigitAt(idx: number): Digit | null {
+    const digit = this.digitAt(idx);
+    if (digit !== null) {
+      return digit;
+    }
+    const mask = this.marks[idx];
+    if (mask !== 0 && (mask & (mask - 1)) === 0) {
+      return Math.log2(mask) as Digit;
+    }
+    return null;
+  }
+
+  /**
+   * Whether every cell is settled (see settledDigitAt) and every row, column
+   * and box holds each digit once. A lone correct pencil mark counts as
+   * written, so the player needn't convert them.
+   */
   get solved(): boolean {
     const houses: number[][] = [];
     for (let i = 0; i < 9; i++) {
@@ -64,8 +84,8 @@ export class Game {
     }
     return houses.every(
       (house) =>
-        new Set(house.map((idx) => this.digitAt(idx))).size === 9 &&
-        house.every((idx) => this.digitAt(idx) !== null),
+        new Set(house.map((idx) => this.settledDigitAt(idx))).size === 9 &&
+        house.every((idx) => this.settledDigitAt(idx) !== null),
     );
   }
 
