@@ -10,11 +10,20 @@ import { techniqueByName, techniqueLabel, tiers } from "./techniques";
 const BACKLOG_KEY = "sudoku.backlog";
 const GAME_KEY = "sudoku.game";
 const BACKLOG_CAPACITY = 10;
+const LONG_PRESS_MS = 500;
 
 type Screen =
   | { kind: "list" }
   | { kind: "waiting"; technique: SolverType }
-  | { kind: "playing"; technique: SolverType; game: Game; digit: Digit | null; pencil: boolean };
+  | {
+      kind: "playing";
+      technique: SolverType;
+      game: Game;
+      digit: Digit | null;
+      pencil: boolean;
+      /** Digits the player has marked as fully placed, shown greyed out on the pad. */
+      done: Set<Digit>;
+    };
 
 const root = requireElement("app");
 let screen: Screen = { kind: "list" };
@@ -117,6 +126,7 @@ function saveGame(): void {
       technique: screen.technique.techniqueName,
       digit: screen.digit,
       pencil: screen.pencil,
+      done: [...screen.done].sort(),
       ...screen.game.toJSON(),
     };
     localStorage.setItem(GAME_KEY, JSON.stringify(saved));
@@ -131,6 +141,8 @@ interface SavedPlay extends SavedGame {
   digit?: Digit | null;
   /** Absent in saves made before pencil mode was stored. */
   pencil?: boolean;
+  /** Absent in saves made before finished digits were stored. */
+  done?: Digit[];
 }
 
 function restoreDigit(value: unknown): Digit | null {
@@ -153,6 +165,16 @@ function restorePencil(value: unknown): boolean {
   return value;
 }
 
+function restoreDone(value: unknown): Set<Digit> {
+  if (value === undefined) {
+    return new Set();
+  }
+  if (!Array.isArray(value) || !value.every((d) => typeof d === "number" && isDigit(d))) {
+    throw new Error(`saved finished digits are not an array of 1-9: ${JSON.stringify(value)}`);
+  }
+  return new Set(value);
+}
+
 function loadState(): void {
   const savedBacklog = loadJSON(BACKLOG_KEY);
   backlog =
@@ -169,6 +191,7 @@ function loadState(): void {
         // Saves from before the digit and pencil mode were stored lack these fields.
         digit: restoreDigit(savedGame.digit),
         pencil: restorePencil(savedGame.pencil),
+        done: restoreDone(savedGame.done),
       };
     } catch (error) {
       throw new Error(`could not restore the saved game`, { cause: error });
@@ -219,7 +242,7 @@ function startGame(technique: SolverType): void {
     screen = { kind: "waiting", technique };
   } else {
     const game = new Game(backlog.take(technique));
-    screen = { kind: "playing", technique, game, digit: null, pencil: false };
+    screen = { kind: "playing", technique, game, digit: null, pencil: false, done: new Set() };
     saveBacklog();
   }
   saveGame();
@@ -234,6 +257,41 @@ function backToList(): void {
 }
 
 // Rendering
+
+/**
+ * Give an element a tap handler and a long-press handler. A press held for
+ * LONG_PRESS_MS runs `onLongPress` instead of `onTap`.
+ */
+function onPress(element: HTMLElement, onTap: () => void, onLongPress: () => void): void {
+  let timer: number | undefined;
+  let longPressed = false;
+  const cancel = () => {
+    window.clearTimeout(timer);
+    timer = undefined;
+  };
+  element.addEventListener("pointerdown", () => {
+    longPressed = false;
+    cancel();
+    timer = window.setTimeout(() => {
+      timer = undefined;
+      longPressed = true;
+      onLongPress();
+    }, LONG_PRESS_MS);
+  });
+  element.addEventListener("pointerup", cancel);
+  element.addEventListener("pointerleave", cancel);
+  element.addEventListener("pointercancel", cancel);
+  element.addEventListener("contextmenu", (event) => {
+    event.preventDefault();
+  });
+  element.addEventListener("click", () => {
+    if (longPressed) {
+      longPressed = false;
+      return;
+    }
+    onTap();
+  });
+}
 
 function render(): void {
   switch (screen.kind) {
@@ -303,12 +361,21 @@ function renderGame(state: Extract<Screen, { kind: "playing" }>): HTMLElement[] 
         ),
       );
     }
-    cell.onclick = () => {
-      if (state.digit !== null && game.tap(idx, state.digit, state.pencil)) {
+    const apply = (pencil: boolean) => {
+      if (state.digit !== null && game.tap(idx, state.digit, pencil)) {
         saveGame();
         render();
       }
     };
+    onPress(
+      cell,
+      () => {
+        apply(state.pencil);
+      },
+      () => {
+        apply(!state.pencil);
+      },
+    );
     grid.append(cell);
   }
 
@@ -335,17 +402,27 @@ function renderGame(state: Extract<Screen, { kind: "playing" }>): HTMLElement[] 
   const pad = el(
     "div",
     { className: "pad" },
-    DIGITS.map((d) =>
-      el("button", {
-        className: state.digit === d ? "selected" : "",
-        textContent: String(d),
-        onclick: () => {
+    DIGITS.map((d) => {
+      const button = el("button", { textContent: String(d) });
+      button.classList.toggle("selected", state.digit === d);
+      button.classList.toggle("done", state.done.has(d));
+      onPress(
+        button,
+        () => {
           state.digit = d;
           saveGame();
           render();
         },
-      }),
-    ),
+        () => {
+          if (!state.done.delete(d)) {
+            state.done.add(d);
+          }
+          saveGame();
+          render();
+        },
+      );
+      return button;
+    }),
   );
   return [grid, el("div", { className: "controls" }, [pencil]), pad];
 }
