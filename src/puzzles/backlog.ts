@@ -67,12 +67,20 @@ export class Backlog {
    */
   refillStep(random: Random, options: DigOptions): SolverType | null {
     const generated = generateOne(random, options);
-    const queue = this.queue(generated.hardest);
+    return this.offer(generated.hardest, generated.puzzle) ? generated.hardest : null;
+  }
+
+  /**
+   * File a puzzle generated elsewhere (such as a worker) under its hardest
+   * technique, if that queue has room. Returns whether it was kept.
+   */
+  offer(type: SolverType, puzzle: Digits): boolean {
+    const queue = this.queue(type);
     if (queue.length >= this.capacity) {
-      return null;
+      return false;
     }
-    queue.push(generated.puzzle);
-    return generated.hardest;
+    queue.push(puzzle);
+    return true;
   }
 
   private queue(type: SolverType): Digits[] {

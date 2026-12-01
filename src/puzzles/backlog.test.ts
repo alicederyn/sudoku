@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { Digits } from "../solver/digits";
 import { puzzleRows, seededRandom } from "../generator";
 import { determineSolverTypes } from "../solver/determine-solver-types";
 import { hardest, SimpleVisual, SOLVERS } from "../solver/solvers";
@@ -63,4 +64,12 @@ test("restoring a backlog naming an unknown technique fails loudly", () => {
   expect(() => Backlog.fromJSON({ Bogus: [] }, 5)).toThrow(
     /saved backlog lists unknown technique "Bogus"/,
   );
+});
+
+test("offer files a puzzle under its technique, up to capacity", () => {
+  const backlog = new Backlog(1);
+  const puzzle = new Digits("1");
+  expect(backlog.offer(SimpleVisual, puzzle)).toBe(true);
+  expect(backlog.offer(SimpleVisual, puzzle)).toBe(false);
+  expect(backlog.size(SimpleVisual)).toBe(1);
 });
